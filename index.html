@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>액상 교체 알림</title>
+<style>
+:root{--ink:#111;--sub:#8a8a8a;--line:#e9e9ec;--bg:#f2f3f5;--y:#ffd400;--ok:#16a34a;--wait:#f59e0b;--no:#e11d48;--blue:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#1a1a1a;font-family:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:15px;font-weight:450;line-height:1.45;letter-spacing:-.2px}
+button,input{font:inherit;letter-spacing:inherit}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:5;background:#fff;box-shadow:0 1px 0 #e6e7ea}
+.hb{display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap}
+.logo{font-weight:900;font-size:19px;color:#ff6a00}
+.logo small{display:block;font-size:11px;font-weight:700;color:var(--ok)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#bbb;margin-right:4px;vertical-align:1px}
+.dot.on{background:var(--ok)}.dot.off{background:var(--no)}
+.storebtn{border:0;background:none;cursor:pointer;text-align:left;padding:0}
+.storebtn b{font-size:17px;font-weight:800}
+.storebtn b:after{content:" ▾";font-size:11px;color:var(--sub)}
+.storebtn small{display:block;font-size:11px;color:var(--sub)}
+.ypill{background:var(--y);border-radius:999px;padding:7px 14px;font-weight:800;font-size:13px;cursor:pointer;border:0;color:#111}
+.ypill.red{background:var(--no);color:#fff}
+.seg{display:flex;background:#f1f2f4;border-radius:12px;padding:4px;margin:0 auto}
+.tab{padding:10px 18px;border-radius:9px;cursor:pointer;font-weight:700;color:#444;white-space:nowrap;font-size:15px}
+.tab.on{background:#fff;color:#000;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.cnt{display:inline-block;margin-left:5px;padding:0 6px;border-radius:9px;background:var(--no);color:#fff;font-size:11px;line-height:17px}
+main{padding:16px 18px 110px}
+.panel{background:#fff;border-radius:20px;padding:20px}
+.mb{margin-bottom:16px}
+.ph{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}
+.ph h2{font-size:18px;margin:0;font-weight:800}
+.sp{flex:1}
+.small,.note{font-size:12.5px;font-weight:500;color:#7a7a7a}
+.srch{display:flex;gap:10px;align-items:center}
+.srch input{flex:1;min-width:0;border:0;background:#f4f5f7;border-radius:12px;padding:14px 16px;font-size:15px;font-weight:500}
+.srch .meta{font-size:12.5px;color:var(--sub);white-space:nowrap}
+.blk{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:10px 16px;font-weight:800;cursor:pointer;white-space:nowrap}
+.chips{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.chip{border:0;background:#f1f2f4;border-radius:999px;padding:10px 18px;font-weight:700;color:#444;cursor:pointer;font-size:14.5px}
+.chip.on{background:var(--ink);color:#fff}
+.chip b{margin-left:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:10px}
+.card{border:1.5px solid var(--line);border-radius:16px;padding:14px 14px 12px;display:flex;flex-direction:column;min-height:150px;background:#fff}
+.card.due{border-color:var(--no);background:#fff7f8}
+.card.unset{background:#fafafa}
+.card .lb{font-size:11px;color:var(--sub);font-weight:700}
+.card .nm{font-weight:800;font-size:15.5px;margin-top:3px;word-break:keep-all}
+.card .sb{font-size:11.5px;color:var(--sub);margin-top:4px;line-height:1.5}
+.card .sb b{color:var(--ink)}
+.card .bt{margin-top:auto;padding-top:10px}
+.big{font-size:20px;font-weight:900;white-space:nowrap}
+.big small{font-size:12px;font-weight:700;margin-left:2px}
+.big.d{color:var(--no)}.big.k{color:var(--ok)}.big.u{color:#aaa}
+.badge{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap;background:#fff}
+.badge i{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.badge.no i{background:var(--no)}.badge.none i{background:#ccc}
+.btn{padding:10px 16px;border:0;background:var(--ink);color:#fff;border-radius:12px;cursor:pointer;font-weight:800;font-size:14px}
+.btn.g{background:#f1f2f4;color:var(--ink)}
+.btn.r{background:#fff0f3;color:var(--no)}
+.btn.y{background:var(--y);color:#111}
+.btn.red{background:var(--no);color:#fff}
+.btn.full{width:100%;margin-top:10px}
+.btn:disabled{opacity:.35;cursor:default}
+.empty{color:var(--sub);padding:30px;text-align:center}
+table{border-collapse:collapse;width:100%}
+th,td{padding:12px 8px;border-bottom:1px solid #eeeff1;text-align:left;white-space:nowrap}
+th{font-size:13px;color:#555;font-weight:700;border-bottom:1.5px solid #e4e5e8}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.nm3{white-space:normal;font-weight:800}
+.ovx{overflow-x:auto}
+.cyc{width:64px;height:36px;text-align:center;border:1.5px solid var(--line);border-radius:10px;font-weight:900;font-size:15px}
+.cyc.ex{border-color:var(--wait);background:#fffbe6}
+.xbtn{width:32px;height:32px;border:0;border-radius:8px;background:#fff0f3;color:#e11d48;font-size:16px;font-weight:900;cursor:pointer}
+/* 첫 화면: 매장 선택 */
+#gate{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;padding:30px 16px}
+#gate .in{max-width:520px;margin:0 auto;background:#fff;border-radius:18px;padding:22px}
+#gate h2{margin:0 0 6px;font-size:22px;font-weight:900}
+#gate p{margin:0 0 16px;color:var(--sub);font-size:13px}
+#gbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sbtn{padding:15px;border:1.5px solid var(--line);background:#fff;border-radius:12px;font-size:16px;font-weight:800;cursor:pointer;text-align:left}
+.sbtn:hover{border-color:var(--ink)}
+/* 알람: 하단 막대 + 묶음 창 */
+#dock{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#111;color:#fff;border-radius:16px;padding:9px 10px 9px 18px;display:flex;gap:10px;align-items:center;z-index:14;box-shadow:0 8px 24px rgba(0,0,0,.25);font-weight:800;max-width:calc(100% - 20px)}
+#dock .pulse{width:10px;height:10px;border-radius:50%;background:var(--no);animation:pl 1.4s infinite;flex:none}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(225,29,72,.7)}100%{box-shadow:0 0 0 12px rgba(225,29,72,0)}}
+#dock .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dock button{border:0;border-radius:10px;padding:9px 14px;font-weight:900;cursor:pointer;white-space:nowrap}
+#dock .d1{background:#333;color:#fff}#dock .d2{background:var(--y);color:#111}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;display:flex;align-items:center;justify-content:center}
+.ov .box{background:#fff;border-radius:20px;max-width:560px;width:calc(100% - 24px);max-height:86vh;overflow:auto;padding:20px}
+.alhead{display:flex;align-items:center;gap:10px}
+.alhead .ic{width:42px;height:42px;border-radius:50%;background:var(--no);color:#fff;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;flex:none}
+.alhead h2{margin:0;font-size:20px;font-weight:900}
+.sum{margin:14px 0 6px;font-size:14.5px;line-height:1.7}
+.sum span{display:inline-block;background:#fff0f3;color:#be123c;border-radius:8px;padding:1px 9px;font-weight:800;margin:0 4px 4px 0}
+.grp{margin-top:10px;border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+.grp>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:800;display:flex;align-items:center;gap:8px;background:#fafafa}
+.grp>summary::-webkit-details-marker{display:none}
+.grp>summary:after{content:"▾";margin-left:auto;color:var(--sub)}
+.grp[open]>summary:after{content:"▴"}
+.grp .row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid #f0f0f2}
+.grp .row .nm{flex:1;font-weight:700;word-break:keep-all}
+.grp .row .od{font-size:12px;color:var(--no);font-weight:800;white-space:nowrap}
+.grp .row .btn{padding:7px 12px;font-size:13px}
+.foot{display:flex;gap:8px;margin-top:16px}
+.foot .btn{flex:1;padding:13px}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#111;color:#fff;padding:11px 18px;border-radius:12px;font-weight:800;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#toast.ok{background:#16a34a}#toast.no{background:#e11d48}
+.perm{background:#fffbe6;border:1px solid #f3e08a;border-radius:14px;padding:12px 14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13.5px;font-weight:600}
+.kcards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.kc{background:#f6f7f9;border-radius:14px;padding:12px 14px}
+.kc span{display:block;font-size:12px;color:var(--sub);font-weight:700}
+.kc b{font-size:22px;font-weight:900}
+@media (max-width:1000px){.seg{margin:0;order:9;width:100%;overflow-x:auto}}
+@media (max-width:560px){.grid{grid-template-columns:repeat(2,1fr)}main{padding:10px 10px 110px}.hb{padding:8px 10px;gap:8px}.tab{padding:9px 12px}.panel{padding:14px}}
+.chips.c2{margin-top:-4px}
+.chip.cat{background:#fff;border:1.5px solid var(--line)}
+.chip.cat.on{background:var(--ink);border-color:var(--ink)}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;color:#fff;background:var(--blue);border-radius:5px;padding:1px 6px;margin-left:5px;vertical-align:1px}
+.tag.pod{background:#7c3aed}
+.opt{display:flex;gap:8px;margin:10px 0}
+.opt .chip{flex:1;margin:0}
+.lockmsg{max-width:520px;margin:40px auto;background:#fff;border-radius:18px;padding:22px;text-align:center}
+.rule2{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.rule2 input[type=text]{flex:1;min-width:160px;border:0;background:#f4f5f7;border-radius:12px;padding:12px 14px;font-size:14px}
+</style>
+</head>
+<body>
+
+<div id="gate" hidden><div class="in"><h2>어느 매장이신가요?</h2><p>우리 매장을 한 번만 선택하면 이 기기에 기억됩니다.</p><div id="gbtns"></div></div></div>
+<div id="lockmsg" class="lockmsg" hidden><h2 style="margin:0 0 8px">매장 정보를 받지 못했습니다</h2><div class="small">포스큐 앱에서 열어주세요. (매장 정보가 함께 전달되어야 표시됩니다)</div></div>
+
+<header id="hdr"><div class="hb">
+  <div class="logo">액상 교체<small><span class="dot" id="dot"></span><span id="status">연결 중</span></small></div>
+  <button class="storebtn" id="chg"><b id="me"></b><small id="chgTxt">매장 변경</small></button>
+  <button class="ypill" id="pill">교체 필요 0</button>
+  <div class="seg">
+    <div class="tab on" data-tab="home">교체 현황<span class="cnt" id="tabCnt" hidden></span></div>
+    <div class="tab" data-tab="cycle">교체 주기 설정</div>
+    <div class="tab" data-tab="all">전체 매장</div>
+  </div>
+</div></header>
+
+<main id="mainEl">
+  <section id="home">
+    <div class="perm" id="perm" hidden><span>이 기기에서 알림을 켜두면 다른 창을 보고 있어도 교체 시간을 알려드립니다.</span><button class="btn y" id="permBtn">알림 켜기</button></div>
+    <div class="panel">
+      <div class="srch"><input type="search" id="q" placeholder="액상 이름 검색"><span class="meta" id="meta"></span><button class="btn" id="addBtn">+ 품목 추가</button></div>
+      <div class="chips" id="chips"></div>
+      <div class="chips c2" id="cchips"></div>
+      <div class="grid" id="list"></div>
+    </div>
+  </section>
+
+  <section id="cycle" hidden>
+    <div class="panel">
+      <div class="ph"><h2>교체 주기 설정</h2><span class="small">기본은 <b id="defDays">30</b>일입니다. 다르게 쓸 액상은 일수를 바꾸면 9개 매장 모두에 같이 적용됩니다. (노란 칸 = 기본이 아닌 예외)</span></div>
+      <div class="ovx"><table id="cycTb"></table></div>
+      <div class="rule2"><input type="text" id="ruleName" placeholder="재고에 없어도 미리 지정할 액상 이름"><input class="cyc" type="number" id="ruleDays" min="1" max="365" value="7"><button class="btn" id="ruleAdd">예외 추가</button></div>
+    </div>
+  </section>
+
+  <section id="all" hidden>
+    <div class="panel">
+      <div class="ph"><h2>매장별 현황</h2><span class="small">교체 필요 건수가 많은 매장부터 보여줍니다.</span></div>
+      <div class="ovx"><table id="allTb"></table></div>
+    </div>
+  </section>
+</main>
+
+<div id="dock" hidden><span class="pulse"></span><span class="t" id="dockTxt"></span><button class="d1" id="dockOpen">펼쳐보기</button><button class="d2" id="dockAll">모두 확인</button></div>
+
+<div class="ov" id="alm" hidden><div class="box" id="almBox"></div></div>
+<div class="ov" id="addm" hidden><div class="box">
+  <div class="ph"><h2>품목 추가</h2><span class="sp"></span><button class="btn g" id="addClose">닫기</button></div>
+  <div class="opt" id="addCat"><button class="chip on" data-c="액상">액상</button><button class="chip" data-c="액상팟">액상팟</button></div>
+  <div class="srch"><input type="text" id="addName" placeholder="이름 (예: 롤리팟 샤인머스켓)"></div>
+  <div class="small" style="margin-top:8px">추가한 시점부터 교체 주기가 시작됩니다. (포스큐 연동 후에는 재고가 자동으로 들어옵니다)</div>
+  <button class="btn full" id="addGo">추가하기</button>
+</div></div>
+<div id="toast" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ================= 설정 ================= */
+var STORES=["계산점","검단점","상동점","중동점","로데오점","길병원점","논현점","연수점","인천공항점"];
+var DEFAULT_DAYS=30;                       // 기본 교체 주기
+var ALARM_CATEGORIES=["액상","액상팟"];     // 알람 대상 분류
+var EXCLUDE_CATEGORIES=["기기","파츠","코일","팟"]; // 알람에서 제외하는 분류 (재고가 들어와도 무시)
+var BUILTIN_RULES={                        // 7일 주기 예외 (이름 기준, 전 매장 공통)
+  "롤리팟 샤인머스켓":7,"롤리팟 알로에프레쉬":7,"롤리팟 알포프레쉬":7,"롤리팟 딸기요거트":7,"롤리팟 쿨민트":7,
+  "롤리팟 2% 샤인머스켓":7,"롤리팟 2% 알로에프레쉬":7
+};
+var DAY=86400000,RENOTIFY_MS=3600000,BUNDLE_MS=4000,TITLE0="액상 교체 알림";
+var cfg={apiKey:"AIzaSyDPeY83W8EpCvTx69nt6h4La-0sZTpFkeI",authDomain:"vape-shop-tracker-ec229.firebaseapp.com",projectId:"vape-shop-tracker-ec229",storageBucket:"vape-shop-tracker-ec229.firebasestorage.app",messagingSenderId:"325211225234",appId:"1:325211225234:web:25020263ea6563d90eba4b"};
+var RULES_STORE="_설정2";                   // 새 버전 전용 저장 위치 (이전 사이트 데이터와 분리)
+var qs=new URLSearchParams(location.search);
+var DEMO=qs.get("demo")==="1";
+var SHIFT=DEMO?(parseFloat(qs.get("shift"))||0)*DAY:0;
+var LOCK=qs.get("lock")==="1"||!!window.POSQ_STORE;   // 포스큐에서 열면 매장 고정
+function now(){return Date.now()+SHIFT+(window.__skew||0)}
+
+/* ================= 유틸 ================= */
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function norm(n){return String(n||"").replace(/\([^)]*\)/g,"").replace(/\s+/g,"").toLowerCase().replace(/머스캣/g,"머스켓")}
+function catNorm(c){return String(c||"").replace(/\s+/g,"")}
+function brand(n){var m=String(n).replace(/^\([^)]*\)\s*/,"").match(/^(롤리팟\s?2%|롤리팟[AD]?|비즈\s?플러스|[^\s]+)/);return m?m[1]:""}
+function fmt(ts){var d=new Date(ts);return (d.getMonth()+1)+"/"+d.getDate()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+function fmtD(ts){var d=new Date(ts);return (d.getMonth()+1)+"/"+d.getDate()}
+function toast(m,t){var e=$("toast");e.textContent=m;e.className=t||"";e.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(function(){e.hidden=true},2600)}
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+/* ================= 재고 동기화 계획 (포스큐 연동용) ================= */
+// items: [{id?, name, category, qty?}]  ->  알람 대상(액상/액상팟)이고 재고가 있으면 추가·유지, 재고 0이면 비활성
+function planSync(existing,items,t,full){
+  var byKey={};existing.forEach(function(s){byKey["n:"+norm(s.name)]=s;if(s.pid)byKey["p:"+s.pid]=s});
+  var adds=[],ups=[],seen={},skipped=0;
+  (items||[]).forEach(function(it){
+    var cat=catNorm(it.category),name=String(it.name||"").trim();
+    if(!name)return;
+    var pid=it.id!=null?String(it.id):(it.sku!=null?String(it.sku):"");
+    var qty=it.qty!=null?Number(it.qty):(it.stock!=null?Number(it.stock):1);
+    var ex=(pid&&byKey["p:"+pid])||byKey["n:"+norm(name)];
+    var included=ALARM_CATEGORIES.indexOf(cat)>-1;
+    if(!included){skipped++;if(ex&&ex.active!==false){seen[ex.id]=1;ups.push({id:ex.id,patch:{active:false}})}return}
+    var active=qty>0;
+    if(ex){seen[ex.id]=1;var p={};
+      if(ex.name!==name)p.name=name;if(ex.category!==cat)p.category=cat;if(pid&&ex.pid!==pid)p.pid=pid;
+      if(active&&ex.active===false){p.active=true;p.lastAckAt=t}          // 재입고: 이 시점부터 주기 다시 시작
+      if(!active&&ex.active!==false)p.active=false;
+      if(Object.keys(p).length)ups.push({id:ex.id,patch:p});
+    }else if(active){adds.push({name:name,category:cat,pid:pid,active:true,lastAckAt:t,src:"pos"})} // 처음 잡힌 시점부터 주기 시작
+  });
+  if(full)existing.forEach(function(s){if(s.src==="pos"&&!seen[s.id]&&s.active!==false)ups.push({id:s.id,patch:{active:false}})});
+  return{adds:adds,ups:ups,skipped:skipped};
+}
+
+/* ================= 데이터 계층 (서버 / 연습 모드) ================= */
+var store=null,slots=[],rules={},ruleIds={},DB=null,unsubs=[];
+var Data;
+function mapSlot(id,v){return{id:id,name:v.name||"",category:v.category||"액상",active:v.active!==false,lastAckAt:v.lastAckAt==null?null:v.lastAckAt,order:v.order||0,pid:v.pid||"",src:v.src||"manual"}}
+if(DEMO){
+  var L={};function emit(k){(L[k]||[]).forEach(function(f){f()})}
+  var dk=function(s){return"demo2_slots_"+s};
+  function demoSeed(){
+    var t=Date.now(),H=3600000,D=DAY;
+    var rows=[["롤리팟 샤인머스켓","액상",8*D],["롤리팟 알로에프레쉬","액상",8*D+H],["롤리팟 알포프레쉬","액상",3*D],["롤리팟 딸기요거트","액상",9*D],["롤리팟 쿨민트","액상",2*D],["롤리팟 2% 샤인머스켓","액상",7*D+2*H],["롤리팟A 블루베리","액상팟",31*D],["롤리팟D 망고","액상팟",29*D],["비즈 플러스 멜론","액상",33*D],["비즈 플러스 복숭아","액상팟",5*D]];
+    return rows.map(function(r,i){return{id:"d"+i,name:r[0],category:r[1],active:true,lastAckAt:t-r[2],order:i,src:"manual"}});
+  }
+  Data={
+    open:function(s,onSlots,onRules,onStatus){
+      if(!lsGet(dk(s),null))lsSet(dk(s),demoSeed());
+      var a=function(){onSlots(lsGet(dk(s),[]).map(function(x){return mapSlot(x.id,x)}))},b=function(){var r=lsGet("demo2_rules",{}),o={};Object.keys(r).forEach(function(k){o[norm(k)]={name:k,days:r[k]}});onRules(o,{})};
+      (L[dk(s)]=L[dk(s)]||[]).push(a);(L.rules=L.rules||[]).push(b);a();b();onStatus(true,"연습 모드");
+    },
+    close:function(){L={}},
+    ack:function(s,ids,ts){var d=lsGet(dk(s),[]);d.forEach(function(x){if(ids.indexOf(x.id)>-1)x.lastAckAt=ts});lsSet(dk(s),d);emit(dk(s))},
+    add:function(s,o){var d=lsGet(dk(s),[]);d.push({id:"n"+Date.now(),name:o.name,category:o.category,active:true,lastAckAt:o.lastAckAt,order:Date.now(),src:"manual"});lsSet(dk(s),d);emit(dk(s))},
+    del:function(s,id){lsSet(dk(s),lsGet(dk(s),[]).filter(function(x){return x.id!==id}));emit(dk(s))},
+    setRule:function(name,days){var r=lsGet("demo2_rules",{});Object.keys(r).forEach(function(k){if(norm(k)===norm(name))delete r[k]});if(days!=null)r[name]=days;lsSet("demo2_rules",r);emit("rules")},
+    sync:function(s,items,full){var d=lsGet(dk(s),[]).map(function(x){return mapSlot(x.id,x)});var p=planSync(d,items,now(),full),raw=lsGet(dk(s),[]);
+      p.adds.forEach(function(a){a.id="p"+Math.random().toString(36).slice(2,9);a.order=Date.now();raw.push(a)});
+      p.ups.forEach(function(u){raw.forEach(function(x){if(x.id===u.id)for(var k in u.patch)x[k]=u.patch[k]})});
+      lsSet(dk(s),raw);emit(dk(s));return Promise.resolve(p)},
+    overview:function(cb){cb(STORES.map(function(s){var d=lsGet(dk(s),[]);return{store:s,slots:d.map(function(x){return mapSlot(x.id,x)})}}))}
+  };
+}else{
+  var slotCol=function(s){return DB.collection("stores").doc(s).collection("slots")};
+  Data={
+    open:function(s,onSlots,onRules,onStatus){
+      if(!DB){firebase.initializeApp(cfg);DB=firebase.firestore()}
+      var u1=slotCol(s).onSnapshot(function(snap){
+        onStatus(true,"연결됨");
+        onSlots(snap.docs.filter(function(d){return d.data().v===2}).map(function(d){return mapSlot(d.id,d.data())}));
+      },function(){onStatus(false,"연결 오류")});
+      var u2=slotCol(RULES_STORE).onSnapshot(function(snap){
+        var o={},ids={};snap.docs.forEach(function(d){var v=d.data();if(v.v===2&&v.name&&v.cycleDays>0){o[norm(v.name)]={name:v.name,days:v.cycleDays};ids[norm(v.name)]=d.id}});onRules(o,ids);
+      });
+      unsubs=[u1,u2];
+    },
+    close:function(){unsubs.forEach(function(f){f()});unsubs=[]},
+    ack:function(s,ids,ts){var b=DB.batch();ids.forEach(function(id){b.update(slotCol(s).doc(id),{lastAckAt:ts})});return b.commit()},
+    add:function(s,o){return slotCol(s).add({v:2,name:o.name,category:o.category,active:true,lastAckAt:o.lastAckAt,order:Date.now(),src:"manual"})},
+    del:function(s,id){return slotCol(s).doc(id).delete()},
+    setRule:function(name,days){var id=ruleIds[norm(name)],c=slotCol(RULES_STORE);
+      if(days==null)return id?c.doc(id).delete():Promise.resolve();
+      return id?c.doc(id).update({cycleDays:days}):c.add({v:2,name:name,cycleDays:days})},
+    sync:function(s,items,full){
+      return slotCol(s).get().then(function(snap){
+        var ex=snap.docs.filter(function(d){return d.data().v===2}).map(function(d){return mapSlot(d.id,d.data())});
+        var p=planSync(ex,items,now(),full),ops=p.adds.length+p.ups.length;if(!ops)return p;
+        var all=[],i;p.adds.forEach(function(a){a.v=2;a.order=Date.now();all.push({k:"add",a:a})});p.ups.forEach(function(u){all.push({k:"up",u:u})});
+        var chain=Promise.resolve();
+        for(i=0;i<all.length;i+=400){(function(part){chain=chain.then(function(){var b=DB.batch();part.forEach(function(o){if(o.k==="add")b.set(slotCol(s).doc(),o.a);else b.update(slotCol(s).doc(o.u.id),o.u.patch)});return b.commit()})})(all.slice(i,i+400))}
+        return chain.then(function(){return p});
+      });
+    },
+    overview:function(cb){
+      var out=[],n=0;STORES.forEach(function(s){slotCol(s).get().then(function(snap){
+        out.push({store:s,slots:snap.docs.filter(function(d){return d.data().v===2}).map(function(d){return mapSlot(d.id,d.data())})});
+        if(++n===STORES.length){out.sort(function(a,b){return STORES.indexOf(a.store)-STORES.indexOf(b.store)});cb(out)}
+      }).catch(function(){if(++n===STORES.length){out.sort(function(a,b){return STORES.indexOf(a.store)-STORES.indexOf(b.store)});cb(out)}})})
+    }
+  };
+}
+
+/* ================= 상태 계산 ================= */
+function builtinOf(name){var k=norm(name),r;for(r in BUILTIN_RULES){if(norm(r)===k)return BUILTIN_RULES[r]}return DEFAULT_DAYS}
+function cycleOf(name){var r=rules[norm(name)];return r?r.days:builtinOf(name)}
+function dueAt(s){return s.lastAckAt==null?null:s.lastAckAt+cycleOf(s.name)*DAY}
+function stateOf(s,t){
+  if(s.lastAckAt==null)return{k:"unset"};
+  var due=dueAt(s),left=due-t;
+  return left<=0?{k:"due",over:-left,due:due}:{k:"ok",left:left,due:due};
+}
+function spanTxt(ms){var m=Math.floor(ms/60000);if(m<60)return Math.max(m,1)+"분";var h=Math.floor(m/60);if(h<24)return h+"시간";return Math.floor(h/24)+"일"}
+function isAlarmCat(c){return ALARM_CATEGORIES.indexOf(catNorm(c))>-1}
+function live(){return slots.filter(function(s){return s.active&&isAlarmCat(s.category)})}   // 알람 대상: 재고 있는 액상/액상팟만
+function dueList(){var t=now();return live().filter(function(s){return stateOf(s,t).k==="due"}).sort(function(a,b){return dueAt(a)-dueAt(b)})}
+
+/* ================= 화면 ================= */
+var filter="all",cfilter="all",tab="home";
+function render(){
+  var t=now(),due=dueList(),n=due.length,L2=live();
+  var cnt={all:L2.length,due:n,ok:0,unset:0};
+  L2.forEach(function(s){var k=stateOf(s,t).k;if(k==="ok")cnt.ok++;if(k==="unset")cnt.unset++});
+  var P=$("pill");P.textContent="교체 필요 "+n;P.className="ypill"+(n?" red":"");
+  var tc=$("tabCnt");tc.hidden=!n;tc.textContent=n;
+  document.title=n?"⚠️("+n+") "+TITLE0:TITLE0;
+  $("chips").innerHTML=[["all","전체"],["due","교체 필요"],["ok","정상"],["unset","시작 전"]].map(function(c){return'<button class="chip'+(filter===c[0]?" on":"")+'" data-f="'+c[0]+'">'+c[1]+'<b>'+cnt[c[0]]+'</b></button>'}).join("");
+  var cc={all:L2.length};ALARM_CATEGORIES.forEach(function(c){cc[c]=L2.filter(function(s){return catNorm(s.category)===c}).length});
+  $("cchips").innerHTML=["all"].concat(ALARM_CATEGORIES).map(function(c){return'<button class="chip cat'+(cfilter===c?" on":"")+'" data-cf="'+c+'">'+(c==="all"?"전체 분류":c)+'<b>'+cc[c]+'</b></button>'}).join("");
+
+  var q=norm($("q").value);
+  var arr=L2.filter(function(s){
+    if(q&&norm(s.name).indexOf(q)<0)return false;
+    if(cfilter!=="all"&&catNorm(s.category)!==cfilter)return false;
+    var k=stateOf(s,t).k;return filter==="all"||filter===k;
+  });
+  var rank={due:0,ok:1,unset:2};
+  arr.sort(function(a,b){var A=stateOf(a,t),B=stateOf(b,t);if(rank[A.k]!==rank[B.k])return rank[A.k]-rank[B.k];return (dueAt(a)||9e15)-(dueAt(b)||9e15)});
+  $("meta").textContent=arr.length+"개";
+  $("list").innerHTML=arr.length?arr.map(function(s){
+    var st=stateOf(s,t),cy=cycleOf(s.name),ex=cy!==DEFAULT_DAYS,big,sub,badge,btn;
+    if(st.k==="due"){big='<div class="big d">'+spanTxt(st.over)+'<small>지남</small></div>';badge='<span class="badge no"><i></i>교체 필요</span>';btn='<button class="btn red full" data-ack="'+s.id+'">교체 확인</button>';
+      sub='마지막 확인 <b>'+fmt(s.lastAckAt)+'</b><br>주기 '+cy+'일';}
+    else if(st.k==="ok"){big='<div class="big k">'+spanTxt(st.left)+'<small>남음</small></div>';badge='<span class="badge"><i></i>정상</span>';btn='';
+      sub='마지막 확인 <b>'+fmt(s.lastAckAt)+'</b><br>다음 교체 '+fmtD(st.due)+' · 주기 '+cy+'일';}
+    else{big='<div class="big u">—</div>';badge='<span class="badge none"><i></i>시작 전</span>';btn='<button class="btn full" data-ack="'+s.id+'">교체 확인(시작)</button>';sub='아직 확인 기록이 없습니다<br>주기 '+cy+'일';}
+    var ct=catNorm(s.category)==="액상팟"?'<span class="tag pod">액상팟</span>':'<span class="tag">액상</span>';
+    return'<div class="card '+st.k+'"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><div class="lb">'+esc(brand(s.name))+ct+'</div>'+badge+'</div><div class="nm">'+esc(s.name)+'</div><div class="sb">'+sub+(ex?' <span class="badge"><i style="background:var(--wait)"></i>예외</span>':'')+'</div><div class="bt">'+big+'</div>'+btn+'</div>';
+  }).join(""):'<div class="empty" style="grid-column:1/-1">'+(slots.length?'조건에 맞는 품목이 없습니다.':'아직 등록된 액상이 없습니다.<br>포스큐 재고가 연동되면 액상·액상팟이 자동으로 들어옵니다.<br>지금은 [+ 품목 추가]로 직접 넣을 수 있습니다.')+'</div>';
+  renderDock(due);
+  if(tab==="cycle")renderCycle();
+}
+
+/* ---- 알람: 하단 막대 + 묶음 창 ---- */
+function renderDock(due){
+  var d=$("dock");
+  if(!due.length){d.hidden=true;if(!$("alm").hidden)closeAlm();return}
+  d.hidden=false;
+  var names=due.slice(0,2).map(function(s){return s.name});
+  $("dockTxt").textContent="교체 필요 "+due.length+"개 · "+names.join(", ")+(due.length>2?" 외 "+(due.length-2)+"개":"");
+  if(!$("alm").hidden)renderAlm();
+}
+function groupBy(due){var g={},o=[];due.forEach(function(s){var b=brand(s.name)||"기타";if(!g[b]){g[b]=[];o.push(b)}g[b].push(s)});return o.map(function(b){return{b:b,items:g[b]}})}
+var allArm=false,allTimer=null;
+function renderAlm(){
+  var due=dueList(),t=now(),gs=groupBy(due);
+  if(!due.length){closeAlm();return}
+  var openSet={};$("almBox").querySelectorAll("details[open]").forEach(function(e){openSet[e.getAttribute("data-b")]=1});
+  $("almBox").innerHTML=
+   '<div class="alhead"><div class="ic">!</div><div><h2>액상 교체 시간입니다</h2><div class="small">'+esc(store)+' · 교체할 액상 '+due.length+'개</div></div></div>'+
+   '<div class="sum">'+gs.map(function(g){return'<span>'+esc(g.b)+' '+g.items.length+'</span>'}).join("")+'</div>'+
+   gs.map(function(g){return'<details class="grp" data-b="'+esc(g.b)+'"'+(openSet[g.b]?" open":"")+'><summary>'+esc(g.b)+' <span class="badge no"><i></i>'+g.items.length+'개</span></summary>'+
+     g.items.map(function(s){return'<div class="row"><span class="nm">'+esc(s.name)+(catNorm(s.category)==="액상팟"?' <span class="tag pod">액상팟</span>':'')+'</span><span class="od">'+spanTxt(t-dueAt(s))+' 지남</span><button class="btn" data-ack="'+s.id+'">확인</button></div>'}).join("")+'</details>'}).join("")+
+   '<div class="foot"><button class="btn g" id="almLater">나중에</button><button class="btn red" id="almAll">'+(allArm?'한 번 더 누르면 '+due.length+'개 모두 확인됩니다':'모두 확인 ('+due.length+')')+'</button></div>';
+}
+function openAlm(){allArm=false;$("alm").hidden=false;renderAlm()}
+function closeAlm(){$("alm").hidden=true;allArm=false}
+function confirmAll(){
+  var due=dueList();if(!due.length)return;
+  if(!allArm){allArm=true;renderAlm();clearTimeout(allTimer);allTimer=setTimeout(function(){allArm=false;if(!$("alm").hidden)renderAlm()},4000);return}
+  allArm=false;doAck(due.map(function(s){return s.id}));
+}
+function doAck(ids){
+  var ts=now(),r=Data.ack(store,ids,ts);
+  slots.forEach(function(s){if(ids.indexOf(s.id)>-1)s.lastAckAt=ts});
+  render();toast(ids.length+"개 교체 확인 · "+fmt(ts)+" 부터 다음 주기 시작","ok");
+  if(r&&r.catch)r.catch(function(){toast("저장 실패: 인터넷 연결을 확인해주세요.","no")});
+}
+
+/* ---- 브라우저 알림 (여러 개는 한 번에 묶어서) ---- */
+var known={},bundleTimer=null,lastNotify=0,startedAt=Date.now();
+function notifyBundle(due){
+  if(!("Notification" in window)||Notification.permission!=="granted"||!due.length)return;
+  var names=due.slice(0,3).map(function(s){return s.name}).join(", ")+(due.length>3?" 외 "+(due.length-3)+"개":"");
+  try{new Notification("액상 교체 필요 "+due.length+"개 · "+store,{body:names,tag:"wevape-due",renotify:true})}catch(e){}
+  lastNotify=Date.now();
+}
+function checkAlarms(){
+  var due=dueList(),fresh=false,cur={};
+  due.forEach(function(s){cur[s.id]=1;if(!known[s.id])fresh=true});
+  known=cur;
+  if(!due.length){clearTimeout(bundleTimer);bundleTimer=null;return}
+  if(fresh){
+    clearTimeout(bundleTimer);
+    bundleTimer=setTimeout(function(){bundleTimer=null;var d=dueList();if(!d.length)return;openAlm();notifyBundle(d)},(Date.now()-startedAt<6000?1500:BUNDLE_MS));
+  }else if(Date.now()-lastNotify>RENOTIFY_MS){notifyBundle(due)}
+}
+function permUi(){var s="Notification" in window?Notification.permission:"unsupported";$("perm").hidden=!(s==="default")}
+
+/* ---- 주기 설정 / 전체 매장 ---- */
+function renderCycle(){
+  var ae=document.activeElement;if(ae&&ae.classList&&ae.classList.contains("cyc")&&ae.hasAttribute("data-cy"))return;
+  var m={};
+  live().forEach(function(s){m[norm(s.name)]={name:s.name,id:s.id,src:s.src,inv:true}});
+  Object.keys(rules).forEach(function(k){if(!m[k])m[k]={name:rules[k].name,inv:false}});
+  Object.keys(BUILTIN_RULES).forEach(function(n){var k=norm(n);if(!m[k])m[k]={name:n,inv:false}});
+  var rows=Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return a.name<b.name?-1:1});
+  $("defDays").textContent=DEFAULT_DAYS;
+  $("cycTb").innerHTML='<tr><th>이름</th><th class="n">교체 주기(일)</th><th></th></tr>'+rows.map(function(r){
+    var c=cycleOf(r.name),ex=c!==DEFAULT_DAYS;
+    return'<tr><td class="nm3">'+esc(r.name)+(r.inv?'':' <span class="badge none"><i></i>재고 없음</span>')+'</td><td class="n"><input class="cyc'+(ex?" ex":"")+'" type="number" min="1" max="365" value="'+c+'" data-cy="'+esc(r.name)+'"></td><td class="n">'+(r.id&&r.src!=="pos"?'<button class="xbtn" data-del="'+r.id+'" title="삭제">✕</button>':'')+'</td></tr>';
+  }).join("");
+}
+function renderAll(){
+  $("allTb").innerHTML='<tr><td class="empty" colspan="5">불러오는 중…</td></tr>';
+  Data.overview(function(list){
+    var t=now();
+    var rows=list.map(function(o){var due=0,ok=0,un=0,n=0;o.slots.forEach(function(s){if(!s.active||!isAlarmCat(s.category))return;n++;var k=stateOf(s,t).k;if(k==="due")due++;else if(k==="ok")ok++;else un++});return{s:o.store,due:due,ok:ok,un:un,n:n}});
+    rows.sort(function(a,b){return b.due-a.due});
+    $("allTb").innerHTML='<tr><th>매장</th><th class="n">교체 필요</th><th class="n">정상</th><th class="n">시작 전</th><th class="n">전체</th></tr>'+rows.map(function(r){return'<tr><td class="nm3">'+esc(r.s)+(r.s===store?' <span class="badge"><i></i>우리 매장</span>':'')+'</td><td class="n" style="color:'+(r.due?'var(--no)':'#bbb')+';font-weight:900">'+r.due+'</td><td class="n">'+r.ok+'</td><td class="n">'+r.un+'</td><td class="n">'+r.n+'</td></tr>'}).join("");
+  });
+}
+
+/* ================= 이벤트 ================= */
+var addCat="액상";
+document.addEventListener("click",function(e){
+  if(e.target.id==="almLater"){closeAlm();return}
+  if(e.target.id==="almAll"){confirmAll();return}
+  var el=e.target.closest("[data-ack],[data-f],[data-cf],[data-tab],[data-del],[data-c]");
+  if(!el)return;
+  if(el.hasAttribute("data-ack")){doAck([el.getAttribute("data-ack")]);return}
+  if(el.hasAttribute("data-f")){filter=el.getAttribute("data-f");render();return}
+  if(el.hasAttribute("data-cf")){cfilter=el.getAttribute("data-cf");render();return}
+  if(el.hasAttribute("data-c")){addCat=el.getAttribute("data-c");document.querySelectorAll("#addCat .chip").forEach(function(x){x.classList.toggle("on",x===el)});return}
+  if(el.hasAttribute("data-tab")){
+    tab=el.getAttribute("data-tab");
+    ["home","cycle","all"].forEach(function(t){$(t).hidden=t!==tab});
+    document.querySelectorAll(".tab").forEach(function(x){x.classList.toggle("on",x.getAttribute("data-tab")===tab)});
+    if(tab==="cycle")renderCycle();if(tab==="all")renderAll();return;
+  }
+  if(el.hasAttribute("data-del")){
+    if(el.getAttribute("data-armed")!=="1"){el.setAttribute("data-armed","1");el.textContent="삭제?";el.style.width="auto";el.style.padding="0 10px";setTimeout(function(){el.setAttribute("data-armed","0");el.textContent="✕";el.style.width="";el.style.padding=""},3000);return}
+    var r=Data.del(store,el.getAttribute("data-del"));if(r&&r.catch)r.catch(function(){toast("삭제 실패","no")});toast("삭제했습니다");
+  }
+});
+function saveRule(name,v){
+  if(!v||v<1||v>365){toast("1~365일로 입력해주세요","no");return false}
+  var r=Data.setRule(name,v===builtinOf(name)?null:v);if(r&&r.catch)r.catch(function(){toast("저장 실패","no")});
+  var k=norm(name);if(v===builtinOf(name))delete rules[k];else rules[k]={name:name,days:v};
+  toast(name+" 교체 주기 "+v+"일 (전 매장 적용)","ok");return true;
+}
+document.addEventListener("change",function(e){
+  var el=e.target;if(!el.hasAttribute||!el.hasAttribute("data-cy"))return;
+  var ok=saveRule(el.getAttribute("data-cy"),parseInt(el.value,10));
+  setTimeout(function(){try{el.blur()}catch(x){}render()},0);if(!ok)return;
+});
+$("ruleAdd").addEventListener("click",function(){var n=$("ruleName").value.trim(),v=parseInt($("ruleDays").value,10);if(!n){toast("이름을 입력해주세요","no");return}if(saveRule(n,v)){$("ruleName").value="";render()}});
+$("q").addEventListener("input",render);
+$("pill").addEventListener("click",function(){var d=dueList();if(d.length)openAlm();else{filter="all";render()}});
+$("dockOpen").addEventListener("click",openAlm);
+$("dockAll").addEventListener("click",function(){openAlm();confirmAll()});
+$("alm").addEventListener("click",function(e){if(e.target===$("alm"))closeAlm()});
+$("permBtn").addEventListener("click",function(){Notification.requestPermission().then(function(){permUi();toast("알림이 켜졌습니다","ok")})});
+$("addBtn").addEventListener("click",function(){$("addm").hidden=false;$("addName").value="";setTimeout(function(){$("addName").focus()},30)});
+$("addClose").addEventListener("click",function(){$("addm").hidden=true});
+function addGo(){var n=$("addName").value.trim();if(!n)return;
+  if(slots.some(function(s){return s.active&&norm(s.name)===norm(n)})){toast("이미 있는 품목입니다","no");return}
+  var r=Data.add(store,{name:n,category:addCat,lastAckAt:now()});if(r&&r.catch)r.catch(function(){toast("추가 실패","no")});$("addm").hidden=true;toast(n+" 추가 — 지금부터 교체 주기가 시작됩니다")}
+$("addGo").addEventListener("click",addGo);$("addName").addEventListener("keydown",function(e){if(e.key==="Enter")addGo()});
+$("chg").addEventListener("click",function(){if(LOCK)return;try{localStorage.removeItem("wevapeStore")}catch(e){}start()});
+
+/* ================= 포스큐 연동 입구 =================
+   포스큐 쪽에서 재고를 넘기는 방법 (둘 중 하나):
+   1) 같은 창/내장 화면:  window.WEVAPE.syncInventory([{id,name,category,qty}, ...], {full:true})
+   2) iframe으로 열었을 때: parent.postMessage({type:"wevape:inventory", store:"상동점", items:[...], full:true}, "*")
+   - category가 "액상" 또는 "액상팟"인 것만 알람 대상이 되고, 기기·파츠·코일·팟 등 나머지는 무시됩니다.
+   - qty(재고 수량)가 0이면 알람에서 빠지고, 다시 입고되면 그 시점부터 주기가 새로 시작됩니다.
+   - 매장 고정(LOCK) 상태에서는 다른 매장 이름으로 온 재고는 무시합니다. */
+function syncInventory(items,opts){
+  opts=opts||{};
+  if(!store){return Promise.reject(new Error("store not selected"))}
+  if(opts.store&&opts.store!==store){return Promise.resolve({ignored:true})}
+  return Data.sync(store,items,opts.full===true).then(function(p){
+    toast("재고 반영: 추가 "+p.adds.length+" · 변경 "+p.ups.length+" · 제외 "+p.skipped,"ok");return p});
+}
+window.WEVAPE={syncInventory:syncInventory,config:{ALARM_CATEGORIES:ALARM_CATEGORIES,EXCLUDE_CATEGORIES:EXCLUDE_CATEGORIES,DEFAULT_DAYS:DEFAULT_DAYS,BUILTIN_RULES:BUILTIN_RULES}};
+window.addEventListener("message",function(e){
+  var d=e.data;if(!d||d.type!=="wevape:inventory"||!Array.isArray(d.items))return;
+  if(e.source!==window.parent&&e.source!==window)return;          // 이 화면을 감싼 포스큐 창에서 온 메시지만 받음
+  syncInventory(d.items,{store:d.store,full:d.full===true}).catch(function(){});
+});
+
+/* ================= 시작 ================= */
+function start(){
+  Data.close();slots=[];known={};startedAt=Date.now();
+  var s=window.POSQ_STORE||null;
+  var u=qs.get("store");if(!s&&u&&STORES.indexOf(u)>-1)s=u;
+  if(!s&&!LOCK){try{s=localStorage.getItem("wevapeStore")}catch(e){}}
+  if(!s||STORES.indexOf(s)<0){
+    if(LOCK){$("gate").hidden=true;$("hdr").hidden=true;$("mainEl").hidden=true;$("lockmsg").hidden=false;return}
+    $("gbtns").innerHTML=STORES.map(function(n){return'<button class="sbtn" data-s="'+n+'">'+n+'</button>'}).join("");
+    $("gate").hidden=false;return;
+  }
+  $("gate").hidden=true;$("lockmsg").hidden=true;$("hdr").hidden=false;$("mainEl").hidden=false;store=s;$("me").textContent=s;
+  if(LOCK){$("chg").style.cursor="default";$("chgTxt").textContent="포스큐 매장";var st=document.createElement("style");st.textContent="#me:after{content:none!important}";document.head.appendChild(st)}
+  else{try{localStorage.setItem("wevapeStore",s)}catch(e){}}
+  Data.open(s,function(arr){slots=arr;render();checkAlarms()},function(r,ids){rules=r;ruleIds=ids||{};render();checkAlarms()},function(on,txt){$("dot").className="dot "+(on?"on":"off");$("status").textContent=txt});
+  permUi();
+}
+$("gbtns").addEventListener("click",function(e){var b=e.target.closest("[data-s]");if(!b)return;try{localStorage.setItem("wevapeStore",b.getAttribute("data-s"))}catch(x){}start()});
+setInterval(function(){render();checkAlarms()},15000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden){render();checkAlarms()}});
+window.__tracker={render:render,check:checkAlarms,dueList:dueList};
+start();
+})();
+</script>
+</body>
+</html>
