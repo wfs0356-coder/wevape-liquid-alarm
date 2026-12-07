@@ -124,6 +124,16 @@ td.nm3{white-space:normal;font-weight:800}
 .opt{display:flex;gap:8px;margin:10px 0}
 .opt .chip{flex:1;margin:0}
 .lockmsg{max-width:520px;margin:40px auto;background:#fff;border-radius:18px;padding:22px;text-align:center}
+.sugw{position:relative;flex:1;min-width:160px}
+.sugw input[type=text]{width:100%}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1.5px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.14);z-index:12;max-height:300px;overflow:auto}
+.sug.up{top:auto;bottom:calc(100% + 6px)}
+.sug .it{display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;border-bottom:1px solid #f3f3f5}
+.sug .it:last-child{border-bottom:0}
+.sug .it.hl,.sug .it:hover{background:#f6f7f9}
+.sug .it .nm{flex:1;font-weight:700;word-break:keep-all}
+.sug .it .nm mark{background:#fff3a3;color:inherit;border-radius:3px}
+.sug .none{padding:12px 14px;color:var(--sub);font-size:13px}
 .rule2{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
 .rule2 input[type=text]{flex:1;min-width:160px;border:0;background:#f4f5f7;border-radius:12px;padding:12px 14px;font-size:14px}
 </style>
@@ -159,7 +169,7 @@ td.nm3{white-space:normal;font-weight:800}
     <div class="panel">
       <div class="ph"><h2>교체 주기 설정</h2><span class="small">기본은 <b id="defDays">30</b>일입니다. 다르게 쓸 액상은 일수를 바꾸면 9개 매장 모두에 같이 적용됩니다. (노란 칸 = 기본이 아닌 예외)</span></div>
       <div class="ovx"><table id="cycTb"></table></div>
-      <div class="rule2"><input type="text" id="ruleName" placeholder="재고에 없어도 미리 지정할 액상 이름"><input class="cyc" type="number" id="ruleDays" min="1" max="365" value="7"><button class="btn" id="ruleAdd">예외 추가</button></div>
+      <div class="rule2"><div class="sugw"><input type="text" id="ruleName" placeholder="액상 이름 일부만 입력해도 재고에서 찾아줍니다" autocomplete="off"><div class="sug" id="ruleSug" hidden></div></div><input class="cyc" type="number" id="ruleDays" min="1" max="365" value="7"><button class="btn" id="ruleAdd">예외 추가</button></div>
     </div>
   </section>
 
@@ -328,6 +338,38 @@ function live(){return slots.filter(function(s){return s.active&&isAlarmCat(s.ca
 function dueList(){var t=now();return live().filter(function(s){return stateOf(s,t).k==="due"}).sort(function(a,b){return dueAt(a)-dueAt(b)})}
 
 /* ================= 화면 ================= */
+var catalog=[];   // 포스큐에서 받은 액상/액상팟 목록 (이름 자동완성에 사용)
+function setCatalog(items){
+  var m={};catalog.forEach(function(c){m[norm(c.name)]=c});
+  (items||[]).forEach(function(it){var name=String(it.name||"").trim(),cat=catNorm(it.category);if(!name||ALARM_CATEGORIES.indexOf(cat)<0)return;
+    var q=it.qty!=null?Number(it.qty):(it.stock!=null?Number(it.stock):1);m[norm(name)]={name:name,category:cat,qty:q}});
+  catalog=Object.keys(m).map(function(k){return m[k]});
+}
+function suggestPool(){
+  var m={};
+  function put(name,cat,inv){var k=norm(name);if(!k)return;if(!m[k])m[k]={name:name,cat:cat||"",inv:!!inv};else{if(inv)m[k].inv=true;if(!m[k].cat&&cat)m[k].cat=cat}}
+  catalog.forEach(function(c){put(c.name,c.category,c.qty>0)});          // 포스큐 재고 기준
+  slots.forEach(function(s){if(isAlarmCat(s.category))put(s.name,s.category,s.active)});
+  Object.keys(rules).forEach(function(k){put(rules[k].name,"",false)});
+  Object.keys(BUILTIN_RULES).forEach(function(n){put(n,"",false)});
+  return Object.keys(m).map(function(k){return m[k]});
+}
+var sugIdx=-1,sugItems=[];
+function hl(name,q){var toks=String(q).trim().split(/\s+/).filter(Boolean),out=esc(name);toks.forEach(function(t){var te=esc(t).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");out=out.replace(new RegExp("("+te+")","i"),"<mark>$1</mark>")});return out}
+function renderSug(){
+  var box=$("ruleSug"),raw=$("ruleName").value,toks=raw.trim().split(/\s+/).map(norm).filter(Boolean);
+  if(!toks.length){box.hidden=true;sugItems=[];sugIdx=-1;return}
+  sugItems=suggestPool().filter(function(c){var n=norm(c.name);return toks.every(function(t){return n.indexOf(t)>-1})})
+    .sort(function(a,b){if(a.inv!==b.inv)return a.inv?-1:1;return a.name<b.name?-1:1}).slice(0,8);
+  if(sugIdx>=sugItems.length)sugIdx=-1;
+  box.innerHTML=sugItems.length?sugItems.map(function(c,i){
+    var days=cycleOf(c.name),ex=days!==DEFAULT_DAYS;
+    return'<div class="it'+(i===sugIdx?" hl":"")+'" data-i="'+i+'"><span class="nm">'+hl(c.name,raw)+'</span>'+(c.cat==="액상팟"?'<span class="tag pod">액상팟</span>':(c.cat==="액상"?'<span class="tag">액상</span>':''))+(c.inv?'':'<span class="badge none"><i></i>재고 없음</span>')+'<span class="badge"><i style="background:'+(ex?'var(--wait)':'var(--ok)')+'"></i>'+days+'일</span></div>'}).join("")
+    :'<div class="none">일치하는 재고가 없습니다. 그대로 이름을 입력해 예외로 추가할 수도 있습니다.</div>';
+  box.hidden=false;
+  var r=$("ruleName").getBoundingClientRect();box.classList.toggle("up",window.innerHeight-r.bottom<330&&r.top>330);
+}
+function pickSug(i){var c=sugItems[i];if(!c)return;$("ruleName").value=c.name;$("ruleSug").hidden=true;sugIdx=-1;var d=$("ruleDays");d.value=cycleOf(c.name);d.focus();d.select()}
 var filter="all",cfilter="all",tab="home";
 function render(){
   var t=now(),due=dueList(),n=due.length,L2=live();
@@ -476,6 +518,15 @@ document.addEventListener("change",function(e){
   var ok=saveRule(el.getAttribute("data-cy"),parseInt(el.value,10));
   setTimeout(function(){try{el.blur()}catch(x){}render()},0);if(!ok)return;
 });
+$("ruleName").addEventListener("input",function(){sugIdx=-1;renderSug()});
+$("ruleName").addEventListener("focus",renderSug);
+$("ruleName").addEventListener("blur",function(){setTimeout(function(){$("ruleSug").hidden=true},160)});
+$("ruleName").addEventListener("keydown",function(e){
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){if(!sugItems.length)return;e.preventDefault();sugIdx=(sugIdx+(e.key==="ArrowDown"?1:-1)+sugItems.length)%sugItems.length;renderSug()}
+  else if(e.key==="Enter"&&sugIdx>-1){e.preventDefault();pickSug(sugIdx)}
+  else if(e.key==="Escape"){$("ruleSug").hidden=true}
+});
+$("ruleSug").addEventListener("mousedown",function(e){var it=e.target.closest(".it");if(!it)return;e.preventDefault();pickSug(parseInt(it.getAttribute("data-i"),10))});
 $("ruleAdd").addEventListener("click",function(){var n=$("ruleName").value.trim(),v=parseInt($("ruleDays").value,10);if(!n){toast("이름을 입력해주세요","no");return}if(saveRule(n,v)){$("ruleName").value="";render()}});
 $("q").addEventListener("input",render);
 $("pill").addEventListener("click",function(){var d=dueList();if(d.length)openAlm();else{filter="all";render()}});
@@ -502,10 +553,11 @@ function syncInventory(items,opts){
   opts=opts||{};
   if(!store){return Promise.reject(new Error("store not selected"))}
   if(opts.store&&opts.store!==store){return Promise.resolve({ignored:true})}
+  setCatalog(items);
   return Data.sync(store,items,opts.full===true).then(function(p){
     toast("재고 반영: 추가 "+p.adds.length+" · 변경 "+p.ups.length+" · 제외 "+p.skipped,"ok");return p});
 }
-window.WEVAPE={syncInventory:syncInventory,config:{ALARM_CATEGORIES:ALARM_CATEGORIES,EXCLUDE_CATEGORIES:EXCLUDE_CATEGORIES,DEFAULT_DAYS:DEFAULT_DAYS,BUILTIN_RULES:BUILTIN_RULES}};
+window.WEVAPE={syncInventory:syncInventory,setCatalog:setCatalog,config:{ALARM_CATEGORIES:ALARM_CATEGORIES,EXCLUDE_CATEGORIES:EXCLUDE_CATEGORIES,DEFAULT_DAYS:DEFAULT_DAYS,BUILTIN_RULES:BUILTIN_RULES}};
 window.addEventListener("message",function(e){
   var d=e.data;if(!d||d.type!=="wevape:inventory"||!Array.isArray(d.items))return;
   if(e.source!==window.parent&&e.source!==window)return;          // 이 화면을 감싼 포스큐 창에서 온 메시지만 받음
